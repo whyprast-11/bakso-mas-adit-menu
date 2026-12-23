@@ -27,9 +27,9 @@
     .box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
     .label-top { font-size: 11px; font-weight: 700; letter-spacing: .8px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
 
-    .table-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-    .t-btn { border: 1px solid var(--border); background: var(--bg); color: var(--brown); padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .t-btn.active { background: var(--brown); color: #fff; border-color: var(--brown); }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mode-btn { border: 1px solid var(--border); background: var(--bg); color: var(--brown); padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; text-align: center; }
+    .mode-btn.active { background: var(--brown); color: #fff; border-color: var(--brown); }
 
     h2.cat-title { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--muted); margin: 18px 0 8px; text-transform: uppercase; }
     .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -48,12 +48,9 @@
     .qty-num { font-weight: 800; font-size: 14px; }
 
     .item-note-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
-    .item-note-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
-    .note-row { display: flex; gap: 6px; align-items: flex-start; }
-    .item-note-input { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--soft-note); color: var(--brown); font-size: 12px; line-height: 1.4; resize: vertical; min-height: 54px; }
-    .mic-btn { border: 1px solid var(--border); background: #fff; color: var(--brown); border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .mic-btn.recording { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .voice-hint { font-size: 11px; color: var(--accent); margin-top: 4px; min-height: 14px; }
+    .item-note-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .item-note-input { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--soft-note); color: var(--brown); font-size: 12px; line-height: 1.4; resize: vertical; min-height: 54px; }
+    .keyboard-tip { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
 
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .chip { border: 1px solid var(--border); background: var(--bg); color: var(--brown); padding: 7px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; }
@@ -82,14 +79,14 @@
       <h1>Bakso Mas Adit</h1>
       <small>Scan Barcode • Pesan ke Kasir (WA)</small>
     </div>
-    <div class="pill-status" id="selectedTableBadge">Meja 1</div>
+    <div class="pill-status" id="selectedModeBadge">Makan di Tempat</div>
   </div>
 </header>
 
 <div class="container">
   <div class="box">
-    <div class="label-top">Pilih Posisi / Meja</div>
-    <div class="table-grid" id="tableOptions"></div>
+    <div class="label-top">Pilih Tipe Pesanan</div>
+    <div class="mode-grid" id="modeOptions"></div>
   </div>
 
   <div id="menuSections"></div>
@@ -118,7 +115,7 @@
 
 <script>
   const WHATSAPP_NUMBER = '6282210414201';
-  const TABLES = ['Meja 1', 'Meja 2', 'Meja 3', 'Meja 4', 'Meja 5', 'Meja 6', 'Lesehan', 'Bawa Pulang'];
+  const ORDER_MODES = ['Makan di Tempat', 'Dibungkus'];
   const EXTRAS = ['Setengah porsi', 'Tambah 2 biji', 'Bakso gede doang', 'Mie doang'];
 
   const CATEGORIES = [
@@ -152,14 +149,10 @@
     }
   ];
 
-  let selectedTable = TABLES[0];
+  let selectedMode = ORDER_MODES[0];
   const cart = {};
   const itemNotes = {};
-  const voiceStatus = {};
   const selectedExtras = new Set();
-
-  let activeRecognition = null;
-  let activeVoiceItemId = null;
 
   const formatRp = (num) => 'Rp' + num.toLocaleString('id-ID');
 
@@ -167,17 +160,17 @@
     return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function renderTables() {
-    const wrap = document.getElementById('tableOptions');
-    wrap.innerHTML = TABLES.map(t => `
-      <button type="button" class="t-btn ${t === selectedTable ? 'active' : ''}" onclick="pilihMeja('${t}')">${t}</button>
+  function renderModes() {
+    const wrap = document.getElementById('modeOptions');
+    wrap.innerHTML = ORDER_MODES.map(mode => `
+      <button type="button" class="mode-btn ${mode === selectedMode ? 'active' : ''}" onclick="pilihMode('${mode}')">${mode}</button>
     `).join('');
-    document.getElementById('selectedTableBadge').textContent = selectedTable;
+    document.getElementById('selectedModeBadge').textContent = selectedMode;
   }
 
-  function pilihMeja(t) {
-    selectedTable = t;
-    renderTables();
+  function pilihMode(mode) {
+    selectedMode = mode;
+    renderModes();
   }
 
   function renderExtras() {
@@ -198,10 +191,6 @@
     if (next <= 0) {
       delete cart[id];
       delete itemNotes[id];
-      delete voiceStatus[id];
-      if (activeVoiceItemId === id && activeRecognition) {
-        activeRecognition.stop();
-      }
     } else {
       cart[id] = next;
     }
@@ -211,57 +200,6 @@
   function updateItemNote(id, val) {
     itemNotes[id] = val;
     renderSummaryOnly();
-  }
-
-  function toggleVoiceNote(id) {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      voiceStatus[id] = 'Browser belum dukung suara otomatis. Pakai tombol mic di keyboard HP ya.';
-      renderMenuAndSummary();
-      return;
-    }
-
-    if (activeVoiceItemId === id && activeRecognition) {
-      activeRecognition.stop();
-      return;
-    }
-
-    if (activeRecognition) {
-      activeRecognition.stop();
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'id-ID';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    activeRecognition = recognition;
-    activeVoiceItemId = id;
-    voiceStatus[id] = 'Mendengarkan... silakan ucapkan catatan.';
-    renderMenuAndSummary();
-
-    recognition.onresult = (event) => {
-      const transcript = event.results[0][0].transcript.trim();
-      if (transcript) {
-        const current = (itemNotes[id] || '').trim();
-        itemNotes[id] = current ? `${current}\n- ${transcript}` : `- ${transcript}`;
-        voiceStatus[id] = `Terekam: "${transcript}"`;
-      }
-    };
-
-    recognition.onerror = () => {
-      voiceStatus[id] = 'Suara belum tertangkap. Coba lagi atau ketik manual.';
-    };
-
-    recognition.onend = () => {
-      if (activeVoiceItemId === id) {
-        activeVoiceItemId = null;
-        activeRecognition = null;
-      }
-      renderMenuAndSummary();
-    };
-
-    recognition.start();
   }
 
   function renderSummaryOnly() {
@@ -304,9 +242,7 @@
       <div class="menu-grid ${cat.threeCol ? 'three-col' : ''}">
         ${cat.items.map(item => {
           const qty = cart[item.id] || 0;
-          const isListening = activeVoiceItemId === item.id;
           const noteVal = itemNotes[item.id] || '';
-          const statusMsg = voiceStatus[item.id] || '';
           return `
             <div class="card">
               <div>
@@ -322,23 +258,13 @@
                        <button type="button" class="qty-btn" onclick="ubahQty('${item.id}', 1)">+</button>
                      </div>
                      <div class="item-note-box">
-                       <div class="item-note-label">
-                         <span>Catatan (${qty} porsi)</span>
-                       </div>
-                       <div class="note-row">
-                         <textarea
-                           class="item-note-input"
-                           placeholder="Contoh:&#10;- 1 bihun toge sayur&#10;- yang satu sayur aja"
-                           oninput="updateItemNote('${item.id}', this.value)"
-                         >${escapeAttr(noteVal)}</textarea>
-                         <button
-                           type="button"
-                           class="mic-btn ${isListening ? 'recording' : ''}"
-                           onclick="toggleVoiceNote('${item.id}')"
-                           title="Rekam suara jadi teks"
-                         >${isListening ? '⏹ Stop' : '🎤 Suara'}</button>
-                       </div>
-                       <div class="voice-hint">${escapeAttr(statusMsg)}</div>
+                       <div class="item-note-label">Catatan (${qty} porsi)</div>
+                       <textarea
+                         class="item-note-input"
+                         placeholder="Contoh:&#10;- 1 bihun toge sayur&#10;- yang satu sayur aja"
+                         oninput="updateItemNote('${item.id}', this.value)"
+                       >${escapeAttr(noteVal)}</textarea>
+                       <div class="keyboard-tip">Bisa ketik atau tekan ikon mic di keyboard HP untuk suara.</div>
                      </div>`
                 }
               </div>
@@ -356,7 +282,7 @@
     let totalHarga = 0;
     const lines = [
       `*PESANAN BARU — BAKSO MAS ADIT*`,
-      `Posisi: *${selectedTable}*`,
+      `Tipe: *${selectedMode}*`,
       `----------------------`
     ];
 
@@ -391,7 +317,7 @@
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
-  renderTables();
+  renderModes();
   renderExtras();
   renderMenuAndSummary();
 </script>
