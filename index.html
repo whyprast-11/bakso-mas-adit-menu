@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menu Scan — Bakso Mas Adit</title>
+  <style>
+    :root {
+      --bg: #f8efe4;
+      --card: #fffdf9;
+      --brown: #3d2110;
+      --muted: #886c5a;
+      --accent: #b84a1b;
+      --sage: #8aa892;
+      --border: #eadbc9;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--brown); padding-bottom: 110px; }
+    header { background: var(--brown); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; }
+    .header-inner { max-width: 640px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 18px; }
+    header small { opacity: .85; font-size: 12px; display: block; }
+    .pill-status { background: rgba(255,255,255,.14); padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+
+    .container { max-width: 640px; margin: 0 auto; padding: 14px 16px; }
+    .box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+    .label-top { font-size: 11px; font-weight: 700; letter-spacing: .8px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+
+    .table-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .t-btn { border: 1px solid var(--border); background: var(--bg); color: var(--brown); padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .t-btn.active { background: var(--brown); color: #fff; border-color: var(--brown); }
+
+    h2.cat-title { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--muted); margin: 18px 0 8px; text-transform: uppercase; }
+    .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 560px) {
+      .menu-grid.three-col { grid-template-columns: repeat(3, 1fr); }
+    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; min-height: 130px; }
+    .item-name { font-weight: 700; font-size: 15px; line-height: 1.3; margin-bottom: 6px; }
+    .item-price { color: var(--accent); font-weight: 800; font-size: 15px; margin-bottom: 12px; }
+
+    .btn-add { width: 100%; border: 1px solid var(--border); background: #fff; color: var(--brown); padding: 8px 10px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn-add:hover { background: var(--bg); }
+
+    .qty-wrap { display: flex; align-items: center; justify-content: space-between; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px 6px; }
+    .qty-btn { width: 28px; height: 28px; border: none; border-radius: 8px; background: var(--brown); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; line-height: 1; }
+    .qty-num { font-weight: 800; font-size: 14px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chip { border: 1px solid var(--border); background: var(--bg); color: var(--brown); padding: 7px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .chip.active { background: var(--brown); color: #fff; border-color: var(--brown); }
+
+    textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: #fff; color: var(--brown); font-size: 13px; resize: vertical; }
+
+    .summary-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+    .summary-item:last-child { border-bottom: none; }
+
+    .sticky-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fffdf9; border-top: 1px solid var(--border); padding: 12px 16px; z-index: 30; box-shadow: 0 -6px 18px rgba(61, 33, 16, .08); }
+    .sticky-inner { max-width: 640px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .total-label { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .6px; }
+    .total-val { font-size: 20px; font-weight: 800; color: var(--brown); }
+    .btn-send { background: var(--sage); color: #fff; border: none; padding: 13px 20px; border-radius: 14px; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+    .btn-send:disabled { opacity: .45; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Bakso Mas Adit</h1>
+      <small>Scan Barcode • Pesan ke Kasir (WA)</small>
+    </div>
+    <div class="pill-status" id="selectedTableBadge">Meja 1</div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="box">
+    <div class="label-top">Pilih Posisi / Meja</div>
+    <div class="table-grid" id="tableOptions"></div>
+  </div>
+
+  <div id="menuSections"></div>
+
+  <div class="box" style="margin-top: 18px;">
+    <div class="label-top">Tambahan Lain-Lain & Catatan</div>
+    <div class="chips" id="extrasContainer"></div>
+    <textarea id="customNote" rows="2" placeholder="Catatan bebas (contoh: pedas sedang, tanpa daun bawang, es dikit)..."></textarea>
+  </div>
+
+  <div class="box">
+    <div class="label-top">Ringkasan Pesanan</div>
+    <div id="summaryList" style="color: var(--muted); font-size: 13px;">Belum ada item dipilih.</div>
+  </div>
+</div>
+
+<div class="sticky-bar">
+  <div class="sticky-inner">
+    <div>
+      <div class="total-label" id="itemCountLabel">TOTAL • 0 ITEM</div>
+      <div class="total-val" id="totalPriceLabel">Rp0</div>
+    </div>
+    <button class="btn-send" id="sendWaBtn" disabled onclick="kirimKeWA()">Kirim ke WA</button>
+  </div>
+</div>
+
+<script>
+  const WHATSAPP_NUMBER = '6282210414201';
+  const TABLES = ['Meja 1', 'Meja 2', 'Meja 3', 'Meja 4', 'Meja 5', 'Meja 6', 'Lesehan', 'Bawa Pulang'];
+  const EXTRAS = ['Setengah porsi', 'Tambah 2 biji', 'Bakso gede doang', 'Mie doang'];
+
+  const CATEGORIES = [
+    {
+      title: 'MIE AYAM',
+      threeCol: true,
+      items: [
+        { id: 'ma-biasa', name: 'Mie Ayam Biasa', price: 10000 },
+        { id: 'ma-kecil', name: 'Mie Ayam Bakso Kecil', price: 15000 },
+        { id: 'ma-besar', name: 'Mie Ayam Bakso Besar', price: 20000 },
+      ]
+    },
+    {
+      title: 'BAKSO',
+      threeCol: false,
+      items: [
+        { id: 'b-urat', name: 'Bakso Urat', price: 15000 },
+        { id: 'b-daging', name: 'Bakso Daging', price: 15000 },
+        { id: 'b-tetelan', name: 'Bakso Toping Tetelan', price: 20000 },
+        { id: 'b-full-tetelan', name: 'Bakso Toping Full Tetelan', price: 25000 },
+      ]
+    },
+    {
+      title: 'MINUM & LAINNYA',
+      threeCol: true,
+      items: [
+        { id: 'hanaang', name: 'Hanaang', price: 7000 },
+        { id: 'teh-pucuk', name: 'Teh Pucuk', price: 5000 },
+        { id: 'kerupuk', name: 'Kerupuk', price: 2000 },
+      ]
+    }
+  ];
+
+  let selectedTable = TABLES[0];
+  const cart = {};
+  const selectedExtras = new Set();
+
+  const formatRp = (num) => 'Rp' + num.toLocaleString('id-ID');
+
+  function renderTables() {
+    const wrap = document.getElementById('tableOptions');
+    wrap.innerHTML = TABLES.map(t => `
+      <button type="button" class="t-btn ${t === selectedTable ? 'active' : ''}" onclick="pilihMeja('${t}')">${t}</button>
+    `).join('');
+    document.getElementById('selectedTableBadge').textContent = selectedTable;
+  }
+
+  function pilihMeja(t) {
+    selectedTable = t;
+    renderTables();
+  }
+
+  function renderExtras() {
+    const wrap = document.getElementById('extrasContainer');
+    wrap.innerHTML = EXTRAS.map(ex => `
+      <button type="button" class="chip ${selectedExtras.has(ex) ? 'active' : ''}" onclick="toggleExtra('${ex}')">${ex}</button>
+    `).join('');
+  }
+
+  function toggleExtra(ex) {
+    if (selectedExtras.has(ex)) selectedExtras.delete(ex);
+    else selectedExtras.add(ex);
+    renderExtras();
+  }
+
+  function ubahQty(id, delta) {
+    const next = (cart[id] || 0) + delta;
+    if (next <= 0) delete cart[id];
+    else cart[id] = next;
+    renderMenuAndSummary();
+  }
+
+  function renderMenuAndSummary() {
+    const sections = document.getElementById('menuSections');
+    sections.innerHTML = CATEGORIES.map(cat => `
+      <h2 class="cat-title">${cat.title}</h2>
+      <div class="menu-grid ${cat.threeCol ? 'three-col' : ''}">
+        ${cat.items.map(item => {
+          const qty = cart[item.id] || 0;
+          return `
+            <div class="card">
+              <div>
+                <div class="item-name">${item.name}</div>
+                <div class="item-price">${formatRp(item.price)}</div>
+              </div>
+              ${qty === 0
+                ? `<button type="button" class="btn-add" onclick="ubahQty('${item.id}', 1)">+ Tambah</button>`
+                : `<div class="qty-wrap">
+                     <button type="button" class="qty-btn" onclick="ubahQty('${item.id}', -1)">−</button>
+                     <span class="qty-num">${qty}</span>
+                     <button type="button" class="qty-btn" onclick="ubahQty('${item.id}', 1)">+</button>
+                   </div>`
+              }
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `).join('');
+
+    const allItems = CATEGORIES.flatMap(c => c.items);
+    let totalItem = 0;
+    let totalHarga = 0;
+    const rows = [];
+
+    allItems.forEach(item => {
+      const qty = cart[item.id] || 0;
+      if (qty > 0) {
+        const sub = qty * item.price;
+        totalItem += qty;
+        totalHarga += sub;
+        rows.push(`
+          <div class="summary-item">
+            <span><b>${qty}x</b> ${item.name}</span>
+            <b>${formatRp(sub)}</b>
+          </div>
+        `);
+      }
+    });
+
+    const summaryEl = document.getElementById('summaryList');
+    summaryEl.innerHTML = rows.length ? rows.join('') : 'Belum ada item dipilih.';
+
+    document.getElementById('itemCountLabel').textContent = `TOTAL • ${totalItem} ITEM`;
+    document.getElementById('totalPriceLabel').textContent = formatRp(totalHarga);
+    document.getElementById('sendWaBtn').disabled = totalItem === 0;
+  }
+
+  function kirimKeWA() {
+    const allItems = CATEGORIES.flatMap(c => c.items);
+    let totalHarga = 0;
+    const lines = [
+      `*PESANAN BARU — BAKSO MAS ADIT*`,
+      `Posisi: *${selectedTable}*`,
+      `----------------------`
+    ];
+
+    allItems.forEach(item => {
+      const qty = cart[item.id] || 0;
+      if (qty > 0) {
+        const sub = qty * item.price;
+        totalHarga += sub;
+        lines.push(`• ${qty}x ${item.name} (${formatRp(sub)})`);
+      }
+    });
+
+    if (selectedExtras.size > 0) {
+      lines.push(`\nTambahan: ${Array.from(selectedExtras).join(', ')}`);
+    }
+
+    const note = document.getElementById('customNote').value.trim();
+    if (note) {
+      lines.push(`Catatan: ${note}`);
+    }
+
+    lines.push(`\n*Total Bayar: ${formatRp(totalHarga)}*`);
+
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  renderTables();
+  renderExtras();
+  renderMenuAndSummary();
+</script>
+</body>
+</html>
